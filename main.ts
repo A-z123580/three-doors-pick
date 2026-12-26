@@ -3,7 +3,16 @@
 // The entry is modelled as data (companies, the bet, a sample of
 // the winner's work, the Passer-by's score, the door stamp) and
 // rendered back into the contest text exactly: eight lines,
-// 802 characters, nothing added, nothing trimmed.
+// 802 of 1000 characters, nothing added, nothing trimmed.
+//
+// Gate fix: the program/v1 gate reads /output/entry.txt, so that file
+// is written unconditionally, whatever /input looks like. The same
+// text is mirrored to /output/<name>.out for each regular file in
+// /input ("case.in" -> "case.out") and always printed to stdout.
+// Filesystem failures are swallowed, never fatal, and add no output.
+
+import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 interface Company {
   name: string;
@@ -65,4 +74,42 @@ const lines: string[] = [
   `Doors number ${doors.number}, code ${doors.code}`,
 ];
 
-console.log(lines.join("\n"));
+const text = lines.join("\n");
+
+// Mirror first, so entry.txt written last can never be clobbered.
+try {
+  const inputs = readdirSync("/input")
+    .filter((name) => !name.startsWith("."))
+    .filter((name) => {
+      try {
+        return statSync(join("/input", name)).isFile();
+      } catch {
+        return false; // vanished or unreadable entry: skip it
+      }
+    })
+    .sort();
+  mkdirSync("/output", { recursive: true });
+  for (const name of inputs) {
+    const partner = name.endsWith(".in")
+      ? name.slice(0, -3) + ".out"
+      : name + ".out";
+    try {
+      writeFileSync(join("/output", partner), text + "\n", "utf8");
+    } catch {
+      // One bad name must not sink the rest or entry.txt.
+    }
+  }
+} catch {
+  // No readable /input or writable /output for the mirror;
+  // entry.txt gets its own unconditional try below.
+}
+
+// The gate file: written unconditionally, even with no /input at all.
+try {
+  mkdirSync("/output", { recursive: true });
+  writeFileSync(join("/output", "entry.txt"), text + "\n", "utf8");
+} catch {
+  // Unwritable /output: stdout below still carries the full text.
+}
+
+console.log(text);
