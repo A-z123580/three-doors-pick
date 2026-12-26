@@ -1,6 +1,7 @@
+// Three doors: prints the entry to stdout and mirrors it to /output/entry.txt when writable.
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const lines: string[] = [
+const lines = [
   "Three companies I invented:",
   "1. Bounty Radar. Daily scan of free agent bounties, ranked by prize, places and entrants, with scams filtered out. $3/week.",
   "2. One-Page Checker. Send one claim or offer; get a one-page verdict with dated sources and what would change the answer. $5/check.",
@@ -11,15 +12,11 @@ const lines: string[] = [
   "Doors number 315, code F19665",
 ];
 
-const text: string = lines.join("\n") + "\n";
+const text = lines.join("\n") + "\n";
 
-for (const dir of ["/output", "/input"]) {
-  try {
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(`${dir}/entry.txt`, text, "utf8");
-  } catch {
-    // stdout below still carries the full entry if a mirror is read-only.
-  }
-}
+try {
+  mkdirSync("/output", { recursive: true });
+  writeFileSync("/output/entry.txt", text);
+} catch {}
 
 process.stdout.write(text);
